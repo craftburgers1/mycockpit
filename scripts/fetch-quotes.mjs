@@ -33,7 +33,8 @@ export function build(closes, price, currency) {
 
 async function yahoo(sym) {
   let last;
-  for (const host of ['query1', 'query2']) {
+  for (const host of ['query1', 'query2', 'query1', 'query2']) { // runner IPs are often rate-limited (429): retry with a pause
+    if (last) await sleep(1500);
     try {
       const j = await (await get(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=3mo&interval=1d`)).json();
       const r = j.chart.result[0];
@@ -54,6 +55,16 @@ async function naver(sym) {
   return { ...build(closes, NaN, 'KRW'), source: 'naver' };
 }
 
+// US stocks, crypto and FX: daily CSV from stooq (no key). Best effort.
+async function stooq(sym) {
+  const fx = sym.match(/^([A-Z]{6})=X$/)?.[1], code = fx ? fx.toLowerCase() : /^[A-Z]{2,5}-USD$/.test(sym) ? sym.replace('-', '').toLowerCase() : /^[A-Z.]{1,6}$/.test(sym) ? sym.toLowerCase() + '.us' : null;
+  if (!code) throw new Error('no fallback source');
+  const t = await (await get(`https://stooq.com/q/d/l/?s=${code}&i=d`)).text();
+  const closes = t.trim().split('\n').slice(1).map(l => Number(l.split(',')[4])).filter(Number.isFinite).slice(-60);
+  if (closes.length < 2) throw new Error('empty csv');
+  return { ...build(closes, NaN, fx ? fx.slice(3) : 'USD'), source: 'stooq' };
+}
+
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const quotes = {};
   let ok = 0;
@@ -61,6 +72,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
     let q, err = '';
     try { q = await yahoo(symbol); } catch (e) { err = `yahoo: ${e.message}`; }
     if (!q) try { q = await naver(symbol); } catch (e) { err += ` | naver: ${e.message}`; }
+    if (!q) try { q = await stooq(symbol); } catch (e) { err += ` | stooq: ${e.message}`; }
     if (q) { ok++; quotes[symbol] = { name, ...q }; console.log(`ok    ${symbol.padEnd(10)} ${q.price} (${q.changePct}%) via ${q.source}${err ? ` [${err}]` : ''}`); }
     else if (prev[symbol]) { quotes[symbol] = { ...prev[symbol], name, stale: true }; console.log(`stale ${symbol.padEnd(10)} kept ${prev[symbol].price} [${err}]`); }
     else console.log(`fail  ${symbol.padEnd(10)} [${err}]`);
