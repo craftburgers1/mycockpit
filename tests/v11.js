@@ -43,7 +43,7 @@ const SHOTS = process.env.SHOTS;
   assert.equal(await page.$$eval('#detail .dlist .r', e => e.length), 5, 'all metrics listed');
   assert((await txt(page, '#detail')).includes('지연'), 'stale chip');
   await page.waitForTimeout(500); await shot(page, 'v11-m-detail-market');
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape'); await page.waitForTimeout(100); // the dialog's close event is async
   assert.equal(await page.$('#detail[open]'), null, 'Esc closes');
   assert(!(await page.evaluate(() => document.documentElement.classList.contains('lock'))), 'scroll unlocked');
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.id), 'preset-market', 'focus returns to the card');
@@ -84,7 +84,7 @@ const SHOTS = process.env.SHOTS;
   await page.tap(card('preset-store') + ' .card-h'); await page.waitForSelector('#detail[open]');
   assert.equal(await page.$('#detail [data-act=qrefresh]'), null, 'no refresh button on non-quote widget');
   await page.click('#detail [data-act=dedit]'); await page.waitForSelector('#sheet[open]');
-  assert.equal(await page.inputValue('#sheet [name=url]'), 'https://app.tossplace.com/');
+  assert.equal(await page.inputValue('#sheet [name=url]'), 'https://dashboard.tossplace.com/');
   await page.fill('#sheet [name=url]', 'javascript:alert(1)'); await page.fill('#sheet [name=urlLabel]', '위험');
   await page.click('#sheet [data-act=addl]'); await page.fill('#sheet [name=ll]', '인텐트'); await page.fill('#sheet [name=lu]', 'intent://scan/#Intent;scheme=zxing;end');
   await page.click('#sheet button.primary'); await page.waitForTimeout(150);
@@ -147,12 +147,16 @@ const SHOTS = process.env.SHOTS;
   // ---- v1.0 localStorage survives and presets are upgraded ----
   const v1 = { version: 1, lang: 'ko', theme: 'auto', lastRoll: new Date().toISOString().slice(0, 10), cockpits: [
     { version: 1, id: 'preset-market', preset: 'market', type: 'sparkline', size: 'large', title: '주식·환율 워치', icon: '📈', accent: 'blue', goal: null, unit: '', updatedAt: '2026-12-01T00:00:00.000Z', metrics: [{ label: 'KOSPI', value: 2748.6, delta: 0.8, series: [1, 2] }, { label: 'USD/KRW', value: 1372.5 }, { label: 'JPY/KRW (100)', value: 912.4 }, { label: 'AAPL', value: 228.4 }, { label: '삼성전자', value: 78400 }] },
+    { version: 1, id: 'preset-store', preset: 'store', type: 'gauge', size: 'medium', title: '내 매장', icon: '🏪', accent: 'orange', goal: 100, unit: '원', updatedAt: '2026-12-01T00:00:00.000Z', edited: true, url: 'https://app.tossplace.com/', urlLabel: '토스플레이스 열기', metrics: [{ label: '오늘 매출', value: 50 }] },
+    { version: 1, id: 'c-link', type: 'stat', size: 'small', title: '내 링크', icon: '⭐', accent: 'blue', goal: null, unit: '', updatedAt: '2026-12-01T00:00:00.000Z', edited: true, url: 'https://app.tossplace.com/login', urlLabel: '내 버튼', metrics: [{ label: 'x', value: 1 }] },
     { version: 1, id: 'c-mine', type: 'ring', size: 'small', title: '내 커피 예산', icon: '☕', accent: '#aa5500', goal: 100000, unit: '원', updatedAt: '2026-12-01T00:00:00.000Z', edited: true, metrics: [{ label: '사용', value: 42000 }] },
     { version: 1, id: 'c-watch', type: 'sparkline', size: 'medium', title: '수동 워치', icon: '📈', accent: 'teal', goal: null, unit: '', updatedAt: '2026-12-01T00:00:00.000Z', edited: true, metrics: [{ label: 'AAPL', value: 111, delta: 1 }] }] };
   ({ ctx, page } = await open({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true }, `if(!localStorage.getItem('mycockpit.v1'))localStorage.setItem('mycockpit.v1', ${JSON.stringify(JSON.stringify(v1))})`));
   const up = (await store(page)).cockpits;
-  assert.deepEqual(up.map(c => c.id), ['preset-market', 'c-mine', 'c-watch'], 'v1 widgets kept in order');
-  assert.deepEqual(up[1], v1.cockpits[1], 'custom v1 widget untouched'); assert.deepEqual(up[2], v1.cockpits[2], 'v1 widget without symbols is never auto-refreshed');
+  assert.deepEqual(up.map(c => c.id), ['preset-market', 'preset-store', 'c-link', 'c-mine', 'c-watch'], 'v1 widgets kept in order');
+  assert.deepEqual(up[3], v1.cockpits[3], 'custom v1 widget untouched'); assert.deepEqual(up[4], v1.cockpits[4], 'v1 widget without symbols is never auto-refreshed');
+  assert.equal(up[1].url, 'https://dashboard.tossplace.com/', 'dead Toss Place URL migrated'); assert.equal(up[1].urlLabel, '토스플레이스 대시보드 열기'); assert.equal(up[1].title, '내 매장');
+  assert.deepEqual(up[2], v1.cockpits[2], 'other user URLs untouched');
   assert.equal(up[0].metrics[0].symbol, '^KS11'); assert.equal(up[0].url, 'https://finance.naver.com/'); assert.equal(up[0].metrics[0].value, 5273.8, 'upgraded preset refreshes');
   await noOverflow(page); assert.deepEqual(await clipped(page), [], 'clipped (360)');
   await page.tap(card('preset-market') + ' .card-h'); await page.waitForSelector('#detail[open]'); await page.waitForTimeout(500); await noOverflow(page); await shot(page, 'v11-m360-detail');

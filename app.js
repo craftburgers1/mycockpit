@@ -1,6 +1,6 @@
 'use strict';
 /* MyCockpit v1 — single-file vanilla app. Data model: see ai-agent.txt */
-const VERSION = '1.1.0', KEY = 'mycockpit.v1';
+const VERSION = '1.1.1', KEY = 'mycockpit.v1';
 const TYPES = ['ring', 'gauge', 'sparkline', 'countdown', 'streak', 'list', 'stat'];
 const SIZES = ['small', 'medium', 'large'];
 const LANGS = ['ko', 'en', 'ja'], LOC = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP' };
@@ -146,7 +146,7 @@ function presets(lang) {
       { label: L('총 자산', 'Total assets', '総資産'), value: 48250000, delta: 2.4 },
       { label: L('남은 예산', 'Budget left', '残りの予算'), value: 716000 },
       { label: L('저축률', 'Savings rate', '貯蓄率'), value: 32, unit: '%' }] },
-    { preset: 'store', type: 'gauge', size: 'medium', title: L('매장 오늘 매출', 'Store Sales Today', '店舗 本日の売上'), icon: '🏪', accent: 'orange', goal: 2500000, unit: won, url: 'https://app.tossplace.com', urlLabel: L('토스플레이스 열기', 'Open Toss Place', 'トスプレイスを開く'), metrics: [
+    { preset: 'store', type: 'gauge', size: 'medium', title: L('매장 오늘 매출', 'Store Sales Today', '店舗 本日の売上'), icon: '🏪', accent: 'orange', goal: 2500000, unit: won, url: 'https://dashboard.tossplace.com/', urlLabel: L('토스플레이스 대시보드 열기', 'Open Toss Place Dashboard', 'トスプレイスのダッシュボードを開く'), metrics: [
       { label: L('오늘 매출', 'Sales today', '本日の売上'), value: 1870000, delta: 8.2, series: [120, 180, 90, 260, 410, 380, 220, 150, 310, 460, 520, 430] },
       { label: L('주문', 'Orders', '注文'), value: 142, unit: L('건', 'orders', '件') },
       { label: L('객단가', 'Avg. ticket', '客単価'), value: 13170 }] },
@@ -493,8 +493,10 @@ function applyTheme() {
   $('meta[name=theme-color]').content = dark ? '#000000' : '#f2f2f7';
 }
 function relabel() { // keep untouched presets in the chosen language
-  const ps = presets(S.lang);
+  const ps = presets(S.lang), store = ps.find(x => x.preset === 'store');
   for (const c of S.cockpits) {
+    // v1.1.0 shipped a dead Toss Place address: swap exactly that value, leave every other URL alone
+    if (c.url === 'https://app.tossplace.com/') { c.url = store.url; if (['토스플레이스 열기', 'Open Toss Place', 'トスプレイスを開く'].includes(c.urlLabel)) c.urlLabel = store.urlLabel; }
     const p = c.preset && !c.edited && ps.find(x => x.preset === c.preset); if (!p) continue;
     c.title = p.title; c.unit = p.unit;
     c.metrics.forEach((m, i) => { const pm = p.metrics[i]; if (pm) { m.label = pm.label; if (pm.unit) m.unit = pm.unit; } });
