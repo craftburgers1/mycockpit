@@ -1,0 +1,33 @@
+name: quotes
+# Publishes quotes.json to the `quotes` branch (never to main, so Pages is not rebuilt).
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [symbols.json, scripts/fetch-quotes.mjs, .github/workflows/quotes.yml]
+permissions:
+  contents: write
+concurrency:
+  group: quotes
+  cancel-in-progress: true
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Previous snapshot
+        run: curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/quotes/quotes.json" -o prev-quotes.json || echo '{}' > prev-quotes.json
+      - name: Fetch quotes
+        run: node scripts/fetch-quotes.mjs prev-quotes.json out/quotes.json
+      - name: Publish to quotes branch
+        run: |
+          cd out
+          git init -q -b quotes
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quotes.json
+          git commit -q -m "quotes: $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" quotes

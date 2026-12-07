@@ -1,0 +1,18 @@
+{
+  "note": "시세 스냅샷 카탈로그. 여기에 심볼을 추가하고 main에 푸시하면 워크플로가 quotes 브랜치의 quotes.json에 반영합니다.",
+  "symbols": [
+    { "symbol": "^KS11", "name": "KOSPI" },
+    { "symbol": "^KQ11", "name": "KOSDAQ" },
+    { "symbol": "005930.KS", "name": "삼성전자" },
+    { "symbol": "000660.KS", "name": "SK하이닉스" },
+    { "symbol": "005380.KS", "name": "현대차" },
+    { "symbol": "035420.KS", "name": "NAVER" },
+    { "symbol": "035720.KS", "name": "카카오" },
+    { "symbol": "AAPL", "name": "Apple" },
+    { "symbol": "TSLA", "name": "Tesla" },
+    { "symbol": "NVDA", "name": "NVIDIA" },
+    { "symbol": "BTC-USD", "name": "Bitcoin" },
+    { "symbol": "USDKRW=X", "name": "USD/KRW" },
+    { "symbol": "JPYKRW=X", "name": "JPY/KRW" }
+  ]
+}
