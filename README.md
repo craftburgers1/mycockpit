@@ -39,7 +39,7 @@ GitHub Pages가 `main` 브랜치 루트를 그대로 서비스합니다 (Setting
 ## 자동 시세 (v1.1)
 
 - 환율: 브라우저가 [Frankfurter](https://frankfurter.dev)(ECB 일별 고시)를 직접 호출합니다. `USDKRW=X` 같은 `통화+통화=X` 심볼은 교차환율로 계산합니다.
-- 주식·지수·코인: Yahoo는 브라우저 CORS를 허용하지 않으므로 GitHub Actions(`quotes.yml`)가 서버에서 받아 `quotes` 브랜치의 `quotes.json`으로 게시하고, 앱은 `raw.githubusercontent.com`에서 읽습니다. Yahoo가 429를 주면 국내 종목은 Naver, 그 밖은 stooq로 대체하고, 그래도 실패한 심볼은 직전 값을 `stale`로 유지합니다.
+- 주식·지수·코인: Yahoo는 브라우저 CORS를 허용하지 않으므로 GitHub Actions(`quotes.yml`)가 서버에서 받아 `quotes` 브랜치의 `quotes.json`으로 게시하고, 앱은 `raw.githubusercontent.com`에서 읽습니다. GitHub 러너에서는 Yahoo가 대부분 429를 주므로 국내 종목·지수와 미국 주식은 Naver, 코인은 Coinbase, 환율은 Frankfurter로 대체하고, 그래도 실패한 심볼은 직전 값을 `stale`로 유지합니다. 각 시세의 `source` 필드에 실제 출처가 남습니다.
 - 워크플로는 `main`에 커밋하지 않으므로 Pages를 다시 빌드하지 않습니다. `quotes` 브랜치는 매번 커밋 하나로 덮어씁니다.
 - 제약: GitHub의 cron은 몇 분에서 수십 분 늦을 수 있고, 저장소에 60일간 활동이 없으면 예약 실행이 꺼집니다(Actions 탭에서 다시 켜거나 아무 커밋이나 푸시하면 됩니다). raw 파일은 CDN에 약 5분 캐시됩니다. 시세는 실시간이 아닙니다.
 - 종목 추가: `symbols.json`에 `{ "symbol": "...", "name": "..." }`를 넣고 `main`에 푸시합니다.

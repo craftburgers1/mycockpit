@@ -111,6 +111,6 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   }
   if (!ok) { console.error('No symbol could be fetched; keeping the previous snapshot.'); process.exit(1); }
   await mkdir(dirname(outPath), { recursive: true });
-  await writeFile(outPath, JSON.stringify({ updatedAt: new Date().toISOString(), source: 'yahoo', quotes }));
+  await writeFile(outPath, JSON.stringify({ updatedAt: new Date().toISOString(), source: [...new Set(Object.values(quotes).map(q => q.source))].join('+'), quotes }));
   console.log(`wrote ${outPath}: ${ok}/${symbols.length} fresh`);
 }
