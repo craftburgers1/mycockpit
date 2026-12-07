@@ -2,7 +2,7 @@ name: quotes
 # Publishes quotes.json to the `quotes` branch (never to main, so Pages is not rebuilt).
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *" # off the :00/:15 marks, where GitHub delays or drops scheduled runs most
   workflow_dispatch:
   push:
     branches: [main]
