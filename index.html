@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>마이콕핏 · MyCockpit</title>
+<meta name="description" content="나만의 모듈형 콕핏 대시보드. 자산·매출·시세·구독·루틴을 위젯으로 한눈에.">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="마이콕핏">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+<header class="top">
+  <div class="brand">
+    <h1><span class="wm">마이콕핏</span><span class="dot"> · </span><span class="wm2">MyCockpit</span></h1>
+    <p id="summary"></p>
+  </div>
+  <div class="top-act">
+    <button id="btn-edit" class="pill ghost" type="button"></button>
+    <button id="btn-add" class="pill primary" type="button"></button>
+  </div>
+</header>
+<main id="view" tabindex="-1"></main>
+<nav class="tabbar" id="tabbar"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="sheet" class="sheet"></dialog>
+<dialog id="ask" class="sheet ask"></dialog>
+<noscript>MyCockpit needs JavaScript.</noscript>
+<script src="app.js"></script>
+</body>
+</html>

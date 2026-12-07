@@ -1,0 +1,144 @@
+# MyCockpit (마이콕핏) — AI Agent Protocol v1
+
+이 문서는 사람과 AI 에이전트(피클, 클로드, 챗GPT 등)가 함께 읽는 규격입니다.
+이 문서를 읽은 에이전트는 마이콕핏에 넣을 "콕핏 위젯" JSON을 새로 만들거나,
+사용자가 준 기존 JSON의 데이터를 갱신해서 돌려줄 수 있습니다.
+
+앱:   https://craftburgers1.github.io/mycockpit/
+규격: https://craftburgers1.github.io/mycockpit/ai-agent.txt
+앱 안의 "AI 연결" 탭이 이 문서와 같은 내용을 요약해 보여 줍니다.
+
+
+## 1. 앱 목적
+
+마이콕핏은 개인용 모듈형 대시보드 PWA입니다. 자산·예산, 매장 매출, 주식·환율,
+구독·고정비, 루틴·건강 같은 숫자를 위젯(콕핏) 단위로 한 화면에 모아 봅니다.
+서버가 없습니다. 모든 데이터는 사용자 기기의 브라우저(localStorage)에만 저장됩니다.
+에이전트는 앱에 직접 접속하지 않습니다. JSON을 만들어 사용자에게 주면,
+사용자가 붙여넣기·파일·URL 중 하나로 가져옵니다.
+
+
+## 2. 위젯 JSON 스키마
+
+위젯 하나는 아래 객체입니다.
+
+{
+  "version": 1,                       // 스키마 버전. 항상 1
+  "id": "food-budget",                // 영문·숫자·-·_ 1~64자. 같은 id를 가져오면 기존 위젯을 갱신
+  "type": "ring",                     // 3장의 7가지 타입 중 하나 (필수)
+  "size": "medium",                   // small | medium | large
+  "title": "이번 달 식비",              // 최대 60자
+  "icon": "🍚",                        // 이모지 1개
+  "accent": "green",                  // 5장의 색 이름 또는 #RRGGBB
+  "metrics": [                        // 지표 배열, 최대 12개
+    { "label": "사용", "value": 380000 }
+  ],
+  "goal": 600000,                     // 목표 숫자. 없으면 null
+  "unit": "원",                        // 기본 단위, 최대 12자. 없으면 ""
+  "updatedAt": "2026-01-15T09:00:00.000Z"   // ISO 8601
+}
+
+metrics[] 항목의 필드:
+
+  label    문자열, 최대 40자 (필수)
+  value    숫자 또는 null (문자열 숫자 금지, 쉼표 금지)
+  unit     이 지표만 다른 단위를 쓸 때 (선택)
+  delta    등락률 %, 예: 1.4 또는 -0.6 (선택)
+  series   추세선용 숫자 배열, 2~60개, 오래된 값 → 최신 값 (선택)
+  date     "YYYY-MM-DD" 목표일 (countdown용)
+  day      1~31, 매월 반복되는 날 (countdown용, date 대신 사용)
+  done     최근 7일 수행 여부, 0/1 값 7개, 6일 전 → 오늘 (streak용)
+
+여러 개를 한 번에 줄 때는 배열 [ {...}, {...} ] 또는
+{ "app": "mycockpit", "version": 1, "cockpits": [ {...}, {...} ] } 형태를 씁니다.
+스키마에 없는 필드는 가져올 때 버려집니다.
+
+
+## 3. 지원 타입
+
+  ring       metrics[0].value ÷ goal 을 원형 링으로. 예산 사용률, 목표 달성률.
+  gauge      metrics[0].value ÷ goal 을 반원 게이지로. 오늘 매출 대 목표.
+  sparkline  지표마다 value + delta + series(추세선). 주식·환율 워치.
+  countdown  지표마다 date 또는 day 까지 남은 날(D-day), value 는 금액. 구독·고정비.
+  streak     지표마다 value(연속 일수) + done(최근 7일). 루틴·습관.
+  list       label · value 목록.
+  stat       metrics[0] 을 큰 숫자 하나로, delta 와 series 는 선택.
+
+ring 과 gauge 는 goal 이 0보다 커야 퍼센트가 나옵니다.
+두 번째 이후 지표는 보조 정보로 표시됩니다.
+
+
+## 4. 크기 규칙
+
+  small   1×1   지표 1개만 보임. 핵심 숫자 하나.
+  medium  2×1   지표 2~3개. 기본값.
+  large   2×2   지표 5~7개 + 추세선.
+
+화면은 모바일 2열, 데스크톱 4열 그리드입니다.
+지표가 많으면 large, 숫자 하나면 small 을 고르세요.
+
+
+## 5. 색·아이콘 규칙
+
+accent: blue, green, indigo, orange, pink, purple, red, teal, yellow, mint
+        또는 "#RRGGBB" 6자리 hex. 그 밖의 값은 blue 로 바뀝니다.
+icon:   이모지 1개. 글자나 이미지 URL 은 쓰지 않습니다.
+권장:   돈·자산 green, 매출 orange, 시세 blue, 일정·결제 purple, 건강·루틴 pink.
+
+
+## 6. 가져오기(import) 방법
+
+  1) 붙여넣기  앱 > AI 연결 > "JSON 가져오기" 칸에 붙여넣고 [가져오기].
+  2) 파일      같은 화면에서 [파일 선택]으로 .json 파일을 고름.
+  3) URL       https://craftburgers1.github.io/mycockpit/?cockpit=<base64>
+               <base64> 는 위젯 JSON(객체 또는 배열)을 UTF-8 로 base64 인코딩한 값.
+               base64url(-, _ 사용, = 생략)도 됩니다. 열면 추가 여부를 사용자에게 묻습니다.
+
+갱신 규칙: 가져온 위젯의 id 가 이미 있으면 그 위젯을 덮어씁니다(준 필드만 바뀜).
+           id 가 없거나 새 id 면 새 위젯으로 추가됩니다.
+내보내기:  앱 > AI 연결 > "JSON 내보내기"에서 현재 전체를 복사·저장·링크로 받을 수 있습니다.
+
+
+## 7. 그대로 붙여 쓰는 예시 프롬프트
+
+[프롬프트 1 — 새 콕핏 만들기]
+아래 규격 문서를 읽고 마이콕핏(MyCockpit) 위젯 JSON을 만들어 줘.
+규격: https://craftburgers1.github.io/mycockpit/ai-agent.txt
+만들 위젯: [예: 이번 달 식비 예산 60만원 중 현재 38만원 사용, 링 게이지, 중간 크기]
+규칙: 규격의 스키마 필드만 사용하고, JSON만 코드블록 하나로 출력하고, 개인정보는 넣지 마.
+
+[프롬프트 2 — 기존 데이터 갱신]
+아래는 내 마이콕핏 내보내기 JSON이야. 규격(https://craftburgers1.github.io/mycockpit/ai-agent.txt)을
+지키면서 id는 그대로 두고 다음 변경만 반영해서 전체 JSON을 다시 줘. updatedAt은 지금 시각으로 바꿔 줘.
+변경: [예: 오늘 매출을 2,130,000으로, 주문 수를 161로]
+현재 JSON: [여기에 붙여넣기]
+
+[프롬프트 3 — URL 링크로 받기]
+규격(https://craftburgers1.github.io/mycockpit/ai-agent.txt)에 따라 [원하는 위젯 설명] 위젯 JSON을 만들고,
+그 JSON을 UTF-8 base64로 인코딩해서
+https://craftburgers1.github.io/mycockpit/?cockpit=<base64> 형태의 링크도 같이 줘.
+
+
+## 8. 예시 JSON
+
+{"version":1,"id":"food-budget","type":"ring","size":"medium","title":"이번 달 식비","icon":"🍚","accent":"green","metrics":[{"label":"사용","value":380000}],"goal":600000,"unit":"원","updatedAt":"2026-01-15T09:00:00.000Z"}
+
+{"version":1,"id":"store-today","type":"gauge","size":"medium","title":"매장 오늘 매출","icon":"🏪","accent":"orange","metrics":[{"label":"오늘 매출","value":1870000,"delta":8.2,"series":[120,180,90,260,410,380]},{"label":"주문","value":142,"unit":"건"}],"goal":2500000,"unit":"원","updatedAt":"2026-01-15T09:00:00.000Z"}
+
+{"version":1,"id":"fx-watch","type":"sparkline","size":"large","title":"환율 워치","icon":"📈","accent":"blue","metrics":[{"label":"USD/KRW","value":1372.5,"delta":-0.3,"series":[1381,1379,1377,1374,1372.5]},{"label":"JPY/KRW (100)","value":912.4,"delta":0.2,"series":[906,909,911,912.4]}],"goal":null,"unit":"","updatedAt":"2026-01-15T09:00:00.000Z"}
+
+{"version":1,"id":"bills","type":"countdown","size":"medium","title":"고정비","icon":"📅","accent":"purple","metrics":[{"label":"임대료","value":1500000,"day":25},{"label":"보험 갱신","value":128000,"date":"2026-03-02"}],"goal":null,"unit":"원","updatedAt":"2026-01-15T09:00:00.000Z"}
+
+{"version":1,"id":"routine","type":"streak","size":"medium","title":"루틴","icon":"🔥","accent":"pink","metrics":[{"label":"운동 30분","value":12,"done":[1,1,1,1,1,1,0]}],"goal":null,"unit":"일","updatedAt":"2026-01-15T09:00:00.000Z"}
+
+
+## 9. 안전 규칙
+
+- 로컬 저장: 데이터는 사용자 브라우저에만 있습니다. 에이전트는 서버로 보내거나 다른 곳에 저장하지 않습니다.
+- 개인정보 최소: 이름, 주민번호, 계좌·카드 번호, 주소, 연락처, 비밀번호는 넣지 않습니다.
+  title 과 label 에는 "임대료", "A 계좌"처럼 일반적인 이름만 씁니다.
+- URL 주의: ?cockpit= 링크는 주소에 내용이 그대로 담깁니다. 민감한 숫자는 링크 대신 붙여넣기를 권합니다.
+- 추측 금지: 실시간 시세·잔액 등 모르는 값은 지어내지 말고 사용자에게 받거나 null 로 둡니다.
+- 형식 엄수: 유효한 JSON만 출력합니다. 주석, 후행 쉼표, HTML·스크립트는 넣지 않습니다.
+  앱은 모든 입력을 검증하고 문자열을 텍스트로만 표시합니다.
+- 갱신할 때는 사용자가 요청한 값만 바꾸고 id 는 유지합니다.
