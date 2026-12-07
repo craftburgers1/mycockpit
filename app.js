@@ -1,6 +1,6 @@
 'use strict';
 /* MyCockpit v1 — single-file vanilla app. Data model: see ai-agent.txt */
-const VERSION = '1.1.1', KEY = 'mycockpit.v1';
+const VERSION = '1.2.0', KEY = 'mycockpit.v1';
 const TYPES = ['ring', 'gauge', 'sparkline', 'countdown', 'streak', 'list', 'stat'];
 const SIZES = ['small', 'medium', 'large'];
 const LANGS = ['ko', 'en', 'ja'], LOC = { ko: 'ko-KR', en: 'en-US', ja: 'ja-JP' };
@@ -8,7 +8,9 @@ const THEMES = ['auto', 'light', 'dark'];
 const ACCENTS = { blue: '#0a84ff', green: '#30d158', indigo: '#5e5ce6', orange: '#ff9f0a', pink: '#ff375f', purple: '#bf5af2', red: '#ff453a', teal: '#40c8e0', yellow: '#ffcc00', mint: '#00c7be' };
 const EMOJI = ['💰', '🏪', '📈', '📅', '🔥', '💪', '📚', '☕', '🏃', '💧', '🧾', '⭐'];
 const REPO = 'https://github.com/craftburgers1/mycockpit';
-const QKEY = 'mycockpit.quotes';
+const QKEY = 'mycockpit.quotes', GKEY = 'mycockpit.guide';
+const AGENT_ST = ['checking', 'waiting', 'done', 'alert', 'paused'];
+const MUSINSA_URL = 'https://www.musinsa.com/search/goods?keyword=%EB%8B%88%ED%8A%B8'; // live search page (a single product id would go stale)
 const QUOTES_URL = 'https://raw.githubusercontent.com/craftburgers1/mycockpit/quotes/quotes.json';
 const FX_URL = 'https://api.frankfurter.dev/v1/';
 const FXRE = /^([A-Z]{3})([A-Z]{3})=X$/;
@@ -22,6 +24,21 @@ const I18N = {
     e_symhint: '심볼 예: 005930.KS, AAPL, USDKRW=X. 심볼을 넣으면 시세가 자동 갱신됩니다.', e_url_bad: 'http/https 주소만 연결할 수 있어 나머지는 저장하지 않았어요',
     ai_quote: '자동 시세', ai_quote_d: `지표에 symbol을 넣고 위젯에 refresh {mode:"quote"}를 두면 값·등락률·추세선이 자동으로 채워집니다. 환율은 USDKRW=X처럼 통화 두 개 + "=X" 규칙이면 모두 됩니다(JPY 기준은 100엔 환산). 주식·지수·코인은 카탈로그 심볼만 됩니다: ${CATALOG}. 그 밖의 심볼은 "지원 예정"으로 표시됩니다. shares·avgPrice를 넣으면 평가금액·평가손익·수익률을 계산합니다.`,
     ai_links: 'url·urlLabel·links[{label,url}]로 상세 화면에 바로가기 버튼을 답니다. http/https 주소만 됩니다.',
+    help: '사용법', ob_eyebrow: '마이콕핏이 처음이신가요?', ob_h: 'AI가 대신 일하는 시대,<br>한 화면에 모으는 <em>나만의 도화지</em>',
+    ob_lead: '내 AI가 지금 무슨 일을 하는지, 내가 쓰는 앱·구독·자산이 어떻게 돌아가는지 한 화면에서 봅니다.',
+    ob_why_t: '왜 필요한가요', ob_why: ['앞으로 일은 AI 에이전트가 합니다. 나는 콕핏에서 "지금 뭐가 돌아가고 있나"만 보면 됩니다.', '여기저기 흩어져 있던 앱·구독·매출·자산이 한 판에 모입니다.', '사람마다 시키는 일이 다르니까, 무엇이든 꽂을 수 있는 도화지로 만들었습니다.'],
+    ob_ex_t: '이렇게 보입니다', ob_ex1: '쇼핑 가격 추적', ob_ex1_d: 'AI에게 시켜 둔 일이 살아 있는 현황으로 뜹니다. 누르면 상세가 열리고 상품 페이지로 갑니다.',
+    ob_ex2: '내 구독·앱 한눈에', ob_ex2_d: '결제일이 가까운 순서로 보입니다. 누르면 해지·관리 페이지로 바로 갑니다.', ob_ex2_w: '내 구독', ob_ex2_l: '구독 관리 열기',
+    ob_ex3: '주식·환율·매출 워치', ob_ex3_d: '시세가 알아서 갱신됩니다. 누르면 증권사·대시보드로 바로 갑니다.',
+    ob_how_t: '쓰는 법은 3단계', ob_s1: '내 AI 연결 주소를 복사해서 내 AI(클로드·챗GPT·피클)에게 붙여넣기', ob_s1_b: '내 AI 연결 주소 복사',
+    ob_s2: '원하는 일을 말로 시키기', ob_s2_e: ['무신사 이 옷 가격을 6시간마다 확인해서 마이콕핏에 올려줘', '내 구독 정리해서 콕핏 만들어줘'],
+    ob_s3: 'AI가 만들어 준 링크를 누르면 내 도화지에 바로 꽂힙니다', ob_s3_n: 'AI가 새로 확인할 때마다 링크를 다시 주면, 누를 때 현황이 갱신됩니다.',
+    ob_say: '내 AI에게 시킬 말 한 번에 복사', ob_try: '예시 콕핏 체험해 보기', ob_close: '둘러보기', ob_tried: '예시 콕핏을 추가했어요. 눌러 보세요', s_help: '사용법 다시 보기', s_help_btn: '열기',
+    say: (s, a) => `너는 지금부터 내 마이콕핏(MyCockpit) 담당이야.\n1) 먼저 이 규격 문서를 읽어: ${s}\n2) 내가 시키는 일을 규격에 맞는 콕핏으로 만들고, 누르면 바로 추가되는 링크(${a}?cockpit=...)로 줘.\n3) 주기적으로 확인하는 일이면 확인할 때마다 같은 id로 새 링크를 줘. 몇 번째 확인인지, 달라진 점, 다음 확인 시각이 보이게.\n4) 모르는 숫자는 지어내지 말고, 내 개인정보는 넣지 마.\n\n첫 번째로 시킬 일: [여기에 적기. 예: 무신사 이 옷 가격을 6시간마다 확인해서 마이콕핏에 올려줘]`,
+    ag_checking: '체크 중', ag_waiting: '대기 중', ag_done: '완료', ag_alert: '알림', ag_paused: '일시정지', ag_count: n => `${n}회차`, ag_next: x => `다음 확인 ${x}`, ag_last: x => `마지막 확인 ${x}`,
+    ag_hist: '최근 확인 이력', ag_every: (n, u) => `${n}${{ m: '분', h: '시간', d: '일' }[u]}마다 `, sample_note: '예시 데이터입니다. 실제 가격이 아니에요.',
+    ai_easy_t: '내 AI에게 일 시키기', ai_easy_d: '어려운 설정 없이, 복사해서 붙여넣고 말로 시키면 됩니다.', ai_dev: '개발자용 자세히 보기',
+    ai_agent: 'AI 작업 현황 (v1.2)', ai_agent_d: 'agent {status, intervalSec, checkCount, lastCheckAt, nextCheckAt, subtitle, history[{at, note}]}와 지표의 note로 "6시간마다 체크 중 · 14회차 · 변동 없음" 같은 살아 있는 현황을 표시합니다. status는 checking, waiting, done, alert, paused 중 하나입니다.',
     tab_cockpit: '콕핏', tab_ai: 'AI 연결', tab_gallery: '갤러리', tab_settings: '설정',
     add: '+ 콕핏 추가', edit: '편집', done: '완료', count: n => `콕핏 ${n}개`,
     goal: '목표', reached: '목표 달성', total: '합계', days: '일', streak_days: '일 연속', items: n => `${n}개`,
@@ -59,6 +76,21 @@ const I18N = {
     e_symhint: 'Symbols like 005930.KS, AAPL, USDKRW=X. Adding a symbol turns on automatic quotes.', e_url_bad: 'Only http/https links can be saved; the rest was dropped',
     ai_quote: 'Automatic quotes', ai_quote_d: `Put a symbol on a metric and refresh {mode:"quote"} on the widget, and value, change % and trend line fill in automatically. Any FX pair works with the two-currency + "=X" rule, e.g. USDKRW=X (JPY base is shown per 100 yen). Stocks, indices and crypto work for catalog symbols only: ${CATALOG}. Other symbols show "Coming soon". With shares and avgPrice the app computes value, P/L and return.`,
     ai_links: 'url, urlLabel and links[{label,url}] add shortcut buttons on the detail screen. http/https only.',
+    help: 'How to use', ob_eyebrow: 'New to MyCockpit?', ob_h: 'AI does the work now.<br>See it all on <em>your own canvas</em>',
+    ob_lead: 'One screen for what your AI is doing right now, and how your apps, subscriptions and money are running.',
+    ob_why_t: 'Why it exists', ob_why: ['From now on AI agents do the work. You only need to see "what is running right now" in your cockpit.', 'Apps, subscriptions, sales and assets that were scattered everywhere come together on one board.', 'Everyone asks their AI for different things, so this is a canvas you can pin anything onto.'],
+    ob_ex_t: 'What it looks like', ob_ex1: 'Shopping price tracker', ob_ex1_d: 'A job you gave your AI shows up as a live status. Tap for details and the product page.',
+    ob_ex2: 'Subscriptions and apps at a glance', ob_ex2_d: 'Sorted by the next payment date. Tap to go straight to the manage or cancel page.', ob_ex2_w: 'My subscriptions', ob_ex2_l: 'Manage subscription',
+    ob_ex3: 'Stocks, FX and sales watch', ob_ex3_d: 'Quotes refresh on their own. Tap to jump to your broker or dashboard.',
+    ob_how_t: 'Three steps to use it', ob_s1: 'Copy your AI link and paste it to your AI (Claude, ChatGPT, Pickle)', ob_s1_b: 'Copy my AI link',
+    ob_s2: 'Tell it what you want in plain words', ob_s2_e: ['Check this Musinsa item price every 6 hours and put it on MyCockpit', 'Organize my subscriptions into a cockpit'],
+    ob_s3: 'Tap the link your AI gives you and it lands on your canvas', ob_s3_n: 'Each time your AI checks again it gives a new link; tapping it updates the status.',
+    ob_say: 'Copy what to tell my AI', ob_try: 'Try an example cockpit', ob_close: 'Look around', ob_tried: 'Example cockpit added. Tap it', s_help: 'Show the guide again', s_help_btn: 'Open',
+    say: (s, a) => `From now on you look after my MyCockpit.\n1) First read this spec: ${s}\n2) Turn what I ask into a cockpit that follows the spec, and give it to me as a tap-to-add link (${a}?cockpit=...).\n3) If it is a recurring check, give me a new link with the same id every time you check, showing the check count, what changed and the next check time.\n4) Never invent numbers you do not know, and leave out my personal data.\n\nFirst job: [write here. e.g. Check this Musinsa item price every 6 hours and put it on MyCockpit]`,
+    ag_checking: 'checking', ag_waiting: 'Waiting', ag_done: 'Done', ag_alert: 'Alert', ag_paused: 'Paused', ag_count: n => `check #${n}`, ag_next: x => `next check ${x}`, ag_last: x => `last check ${x}`,
+    ag_hist: 'Recent checks', ag_every: (n, u) => `Every ${n}${{ m: ' min', h: 'h', d: 'd' }[u]}, `, sample_note: 'Example data, not real prices.',
+    ai_easy_t: 'Put your AI to work', ai_easy_d: 'No setup. Copy, paste, and ask in plain words.', ai_dev: 'Details for developers',
+    ai_agent: 'AI job status (v1.2)', ai_agent_d: 'agent {status, intervalSec, checkCount, lastCheckAt, nextCheckAt, subtitle, history[{at, note}]} and a per-metric note show a live status such as "Every 6h, checking · check #14 · no change". status is one of checking, waiting, done, alert, paused.',
     tab_cockpit: 'Cockpit', tab_ai: 'AI Link', tab_gallery: 'Gallery', tab_settings: 'Settings',
     add: '+ Add', edit: 'Edit', done: 'Done', count: n => `${n} cockpit${n === 1 ? '' : 's'}`,
     goal: 'Goal', reached: 'Goal reached', total: 'Total', days: 'd', streak_days: '-day streak', items: n => `${n} items`,
@@ -96,6 +128,21 @@ const I18N = {
     e_symhint: 'シンボル例: 005930.KS, AAPL, USDKRW=X。シンボルを入れると相場が自動更新されます。', e_url_bad: 'http/https のURLだけ保存できます。それ以外は保存しませんでした',
     ai_quote: '自動相場', ai_quote_d: `指標に symbol、ウィジェットに refresh {mode:"quote"} を置くと、値・騰落率・推移が自動で入ります。為替は USDKRW=X のように通貨2つ + "=X" の規則ならすべて対応します(JPY基準は100円換算)。株・指数・暗号資産はカタログのシンボルのみ対応: ${CATALOG}。それ以外は「対応予定」と表示されます。shares・avgPrice を入れると評価額・評価損益・収益率を計算します。`,
     ai_links: 'url・urlLabel・links[{label,url}] で詳細画面にショートカットボタンを付けます。http/https のみ。',
+    help: '使い方', ob_eyebrow: 'MyCockpitは初めてですか？', ob_h: 'AIが代わりに働く時代、<br>ひとつの画面に集める<em>自分だけのキャンバス</em>',
+    ob_lead: '自分のAIがいま何をしているか、使っているアプリ・サブスク・資産がどう動いているかを一画面で見られます。',
+    ob_why_t: 'なぜ必要？', ob_why: ['これからは仕事をAIエージェントがします。自分はコックピットで「いま何が動いているか」だけ見れば十分です。', 'あちこちに散らばっていたアプリ・サブスク・売上・資産がひとつの盤面に集まります。', '人によって頼む仕事は違うので、何でも挿せるキャンバスにしました。'],
+    ob_ex_t: 'こう見えます', ob_ex1: '買い物の価格追跡', ob_ex1_d: 'AIに頼んだ仕事が生きた状況として表示されます。押すと詳細が開き、商品ページへ行けます。',
+    ob_ex2: 'サブスク・アプリを一目で', ob_ex2_d: '支払日が近い順に並びます。押すと解約・管理ページへ直接行けます。', ob_ex2_w: 'マイサブスク', ob_ex2_l: 'サブスク管理を開く',
+    ob_ex3: '株・為替・売上ウォッチ', ob_ex3_d: '相場は自動で更新されます。押すと証券会社やダッシュボードへ。',
+    ob_how_t: '使い方は3ステップ', ob_s1: 'AI連携アドレスをコピーして自分のAI(Claude・ChatGPT・Pickle)に貼り付ける', ob_s1_b: 'AI連携アドレスをコピー',
+    ob_s2: 'やってほしいことを言葉で頼む', ob_s2_e: ['MUSINSAのこの服の価格を6時間ごとに確認してMyCockpitに載せて', 'サブスクを整理してコックピットを作って'],
+    ob_s3: 'AIが作ったリンクを押すと自分のキャンバスにすぐ挿さります', ob_s3_n: 'AIが確認するたびに新しいリンクをもらい、押すと状況が更新されます。',
+    ob_say: 'AIに伝える文をまとめてコピー', ob_try: 'サンプルのコックピットを試す', ob_close: '見て回る', ob_tried: 'サンプルを追加しました。押してみてください', s_help: '使い方をもう一度見る', s_help_btn: '開く',
+    say: (s, a) => `これからあなたは私のMyCockpit担当です。\n1) まずこの仕様書を読んでください: ${s}\n2) 私が頼むことを仕様どおりのコックピットにして、押すとすぐ追加できるリンク(${a}?cockpit=...)でください。\n3) 定期的に確認する仕事なら、確認のたびに同じidで新しいリンクをください。何回目の確認か、変わった点、次の確認時刻が分かるように。\n4) 分からない数値は作らず、私の個人情報は入れないでください。\n\n最初に頼むこと: [ここに書く。例: MUSINSAのこの服の価格を6時間ごとに確認してMyCockpitに載せて]`,
+    ag_checking: 'チェック中', ag_waiting: '待機中', ag_done: '完了', ag_alert: '通知', ag_paused: '一時停止', ag_count: n => `${n}回目`, ag_next: x => `次の確認 ${x}`, ag_last: x => `最後の確認 ${x}`,
+    ag_hist: '最近の確認履歴', ag_every: (n, u) => `${n}${{ m: '分', h: '時間', d: '日' }[u]}ごとに`, sample_note: 'サンプルデータです。実際の価格ではありません。',
+    ai_easy_t: '自分のAIに仕事を頼む', ai_easy_d: '難しい設定なし。コピーして貼り付け、言葉で頼むだけです。', ai_dev: '開発者向けの詳細',
+    ai_agent: 'AI作業の状況 (v1.2)', ai_agent_d: 'agent {status, intervalSec, checkCount, lastCheckAt, nextCheckAt, subtitle, history[{at, note}]} と指標の note で「6時間ごとにチェック中 · 14回目 · 変動なし」のような生きた状況を表示します。status は checking, waiting, done, alert, paused のいずれかです。',
     tab_cockpit: 'コックピット', tab_ai: 'AI連携', tab_gallery: 'ギャラリー', tab_settings: '設定',
     add: '+ 追加', edit: '編集', done: '完了', count: n => `コックピット ${n}個`,
     goal: '目標', reached: '目標達成', total: '合計', days: '日', streak_days: '日連続', items: n => `${n}件`,
@@ -170,9 +217,18 @@ function presets(lang) {
       { label: L('삼성전자', 'Samsung Elec.', 'サムスン電子'), symbol: '005930.KS', value: 188350, delta: -1.3, shares: 30, avgPrice: 172000, series: [181000, 183500, 186000, 184500, 187000, 189500, 191000, 190000, 190900, 188350] },
       { label: L('SK하이닉스', 'SK hynix', 'SKハイニックス'), symbol: '000660.KS', value: 1243000, delta: -2.0, shares: 3, avgPrice: 1150000, series: [1180000, 1205000, 1198000, 1220000, 1241000, 1236000, 1259000, 1272000, 1268000, 1243000] },
       { label: 'NAVER', symbol: '035420.KS', value: 162900, delta: 0.2, shares: 8, avgPrice: 171000, series: [166000, 165000, 164500, 163000, 164000, 162000, 161500, 163000, 162600, 162900] }] },
+    (() => { // sample of an AI agent's recurring job; times are relative to now so the example always looks alive
+      const H = 3600e3, at = h => new Date(Math.floor(Date.now() / 6e4) * 6e4 + h * H).toISOString(), same = L('변동 없음', 'No change', '変動なし');
+      return { preset: 'musinsa', type: 'stat', size: 'medium', title: L('무신사 가격 추적 (AI 에이전트 예시)', 'Musinsa price tracker (AI agent example)', 'MUSINSA価格追跡 (AIエージェントの例)'), icon: '🛍️', accent: 'teal', goal: null, unit: won,
+        url: MUSINSA_URL, urlLabel: L('상품 페이지 열기', 'Open product page', '商品ページを開く'),
+        agent: { status: 'checking', intervalSec: 21600, checkCount: 14, lastCheckAt: at(-2), nextCheckAt: at(4), subtitle: same,
+          history: [{ at: at(-20), note: L('▼ 3,000원 내렸어요', '▼ Dropped 3,000', '▼ 3,000ウォン下がりました') }, { at: at(-14), note: same }, { at: at(-8), note: same }, { at: at(-2), note: same }] },
+        metrics: [{ label: L('무신사 니트 (예시)', 'Musinsa knit (example)', 'MUSINSAニット (例)'), value: 39900, note: same, series: [42900, 42900, 42900, 42900, 39900, 39900, 39900, 39900] },
+          { label: L('처음 가격', 'Starting price', '最初の価格'), value: 42900 }, { label: L('목표 가격', 'Target price', '目標価格'), value: 35000, note: L('이 가격이 되면 알림', 'Alert at this price', 'この価格で通知') }] };
+    })(),
   ];
 }
-const PRESET_KEYS = ['assets', 'store', 'subs', 'market', 'routine', 'portfolio'], FIRST_RUN = PRESET_KEYS.slice(0, 5);
+const PRESET_KEYS = ['assets', 'store', 'subs', 'market', 'routine', 'portfolio', 'musinsa'], FIRST_RUN = PRESET_KEYS.slice(0, 5);
 
 /* Trust boundary: everything from storage, paste, file or URL passes through here. */
 // http/https only: javascript:, data:, intent:// and app schemes are rejected here and never stored
@@ -201,6 +257,7 @@ function sanitize(r) {
       if (Number.isInteger(m.day) && m.day >= 1 && m.day <= 31) o.day = m.day;
       if (typeof m.symbol === 'string' && /^[A-Za-z0-9^=.\-]{1,20}$/.test(m.symbol)) o.symbol = m.symbol.toUpperCase();
       for (const k of ['shares', 'avgPrice', 'prevClose']) if (num(m[k]) != null && num(m[k]) >= 0) o[k] = num(m[k]);
+      if (str(m.note, 60)) o.note = str(m.note, 60);
       if (Array.isArray(m.done)) o.done = Array.from({ length: 7 }, (_, i) => m.done.slice(-7)[i] ? 1 : 0);
       return o;
     }),
@@ -212,6 +269,17 @@ function sanitize(r) {
   const links = (Array.isArray(r.links) ? r.links : []).filter(l => l && typeof l === 'object' && safeUrl(l.url)).slice(0, 4).map(l => ({ label: str(l.label, 30), url: safeUrl(l.url) }));
   if (links.length) w.links = links;
   if (r.refresh && r.refresh.mode === 'quote') { const n = Math.round(num(r.refresh.intervalSec)); w.refresh = { mode: 'quote', intervalSec: n >= 60 && n <= 86400 ? n : 300 }; }
+  if (r.agent && typeof r.agent === 'object' && AGENT_ST.includes(r.agent.status)) { // v1.2: an AI agent's recurring job
+    const a = r.agent, iso = v => typeof v === 'string' && !isNaN(Date.parse(v)) ? new Date(v).toISOString() : null, o = { status: a.status };
+    const int = (v, lo, hi) => { const n = num(v) == null ? NaN : Math.round(num(v)); return n >= lo && n <= hi ? n : null; };
+    if (int(a.intervalSec, 60, 31536000) != null) o.intervalSec = int(a.intervalSec, 60, 31536000);
+    if (int(a.checkCount, 0, 1e9) != null) o.checkCount = int(a.checkCount, 0, 1e9);
+    for (const k of ['lastCheckAt', 'nextCheckAt']) if (iso(a[k])) o[k] = iso(a[k]);
+    if (str(a.subtitle, 60)) o.subtitle = str(a.subtitle, 60);
+    const hist = (Array.isArray(a.history) ? a.history : []).filter(h => h && typeof h === 'object' && iso(h.at)).slice(-10).map(h => ({ at: iso(h.at), note: str(h.note, 60) }));
+    if (hist.length) o.history = hist;
+    w.agent = o;
+  }
   if (PRESET_KEYS.includes(r.preset)) w.preset = r.preset;
   if (r.edited) w.edited = true;
   return w;
@@ -408,6 +476,7 @@ const RENDER = {
 };
 function badge(w) {
   const b = (c, s) => `<span class="badge ${c}">${s}</span>`, m = w.metrics;
+  if (w.agent?.status === 'alert') return b('warn', t('ag_alert'));
   if (w.refresh) return Q.fail ? b('warn', Q.at ? t('q_fail', hm(w.updatedAt)) : t('q_fail_s')) : b('', Q.at ? t('asof', hm(w.updatedAt)) : t('q_sample'));
   if (w.type === 'ring' || w.type === 'gauge') { const p = pct(w); return p == null ? '' : p >= 100 ? b('good', t('reached')) : b('', p + '%'); }
   if (w.type === 'countdown') { const d = m.map(daysUntil).filter(x => x != null).sort((a, b) => a - b)[0]; return d == null ? '' : b(d <= 3 ? 'warn' : '', dl(d)); }
@@ -415,10 +484,18 @@ function badge(w) {
   if (w.type === 'list') return b('', t('items', m.length));
   const d = m[0]?.delta; return d == null ? '' : b(d >= 0 ? 'up' : 'down', `${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}%`);
 }
+function agentHead(w, short) {
+  const a = w.agent, u = a.intervalSec % 86400 === 0 ? 'd' : a.intervalSec % 3600 === 0 ? 'h' : 'm';
+  const every = a.intervalSec && a.status === 'checking' ? t('ag_every', Math.round(a.intervalSec / { d: 86400, h: 3600, m: 60 }[u]), u) : '';
+  return `<div class="ag ${a.status}"><i class="dot${a.status === 'checking' || a.status === 'alert' ? ' live' : ''}" aria-hidden="true"></i><span>${short ? '' : every}${t('ag_' + a.status)}${a.checkCount != null ? ` · ${t('ag_count', a.checkCount)}` : ''}</span></div>`;
+}
+const agentWhen = a => a.nextCheckAt && Date.parse(a.nextCheckAt) > Date.now() ? t('ag_next', hm(a.nextCheckAt)) : a.lastCheckAt ? t('ag_last', hm(a.lastCheckAt)) : '';
+const agentSub = w => [esc(w.agent.subtitle || w.metrics[0]?.note), agentWhen(w.agent)].filter(Boolean).join(' · ');
+const cardBody = w => (w.agent ? agentHead(w, w.size === 'small') : '') + RENDER[w.type](w, w.size) + (w.agent && agentSub(w) ? `<div class="sub ags">${agentSub(w)}</div>` : '');
 function card(w, i) {
   return `<article class="card s-${w.size}" data-id="${esc(w.id)}" style="--accent:${color(w.accent)};--i:${i}" aria-label="${esc(w.title)}" tabindex="0">
 <header class="card-h"><span class="ic" aria-hidden="true">${esc(w.icon)}</span><h3>${esc(w.title)}</h3>${badge(w)}</header>
-<div class="card-b">${RENDER[w.type](w, w.size)}</div>
+<div class="card-b">${cardBody(w)}</div>
 <div class="tools"><button type="button" data-act="up" aria-label="${t('move_up')}" title="${t('move_up')}">↑</button><button type="button" data-act="down" aria-label="${t('move_down')}" title="${t('move_down')}">↓</button><button type="button" data-act="edit" aria-label="${t('edit')}" title="${t('edit')}">✎</button><button type="button" class="del" data-act="del" aria-label="${t('remove')}" title="${t('remove')}">✕</button></div>
 </article>`;
 }
@@ -439,7 +516,7 @@ function renderChrome() {
   document.documentElement.lang = S.lang;
   const date = new Intl.DateTimeFormat(LOC[S.lang], { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date());
   $('#summary').textContent = `${date} · ${t('count', S.cockpits.length)}`;
-  $('#btn-add').textContent = t('add');
+  $('#btn-add').textContent = t('add'); $('#btn-help').setAttribute('aria-label', t('help')); $('#btn-help').title = t('help');
   const e = $('#btn-edit'); e.textContent = editing ? t('done') : t('edit'); e.setAttribute('aria-pressed', editing); e.hidden = tab !== 'cockpit' || !S.cockpits.length;
   document.body.classList.toggle('editing', editing && tab === 'cockpit');
   $('#tabbar').innerHTML = Object.keys(TABS).map(k => `<button type="button" class="tab" data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${TABS[k]}</svg><span>${t('tab_' + k)}</span></button>`).join('');
@@ -459,12 +536,19 @@ const VIEWS = {
   },
   ai() {
     const s = specUrl(), a = appUrl();
-    view.innerHTML = `<div class="stack wide">
-<section class="panel full" style="--i:0"><h2>${t('ai_title')}</h2><p>${t('ai_desc')}</p><div class="code">${esc(s)}</div><div class="acts"><button type="button" class="btn primary" data-copy="${esc(s)}">${t('ai_copy_spec')}</button><button type="button" class="btn" data-copy="${esc(a)}">${t('ai_copy_app')}</button><a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="ai-agent.txt" target="_blank" rel="noopener">${t('ai_open_spec')}</a></div></section>
-<section class="panel" style="--i:1"><h2>${t('ai_spec')}</h2><p>${t('ai_spec_d')}</p><table class="spec"><tbody>${TYPES.map(k => `<tr><td>${k}</td><td>${t('td_' + k)}</td></tr>`).join('')}</tbody></table><p class="hint" style="margin-top:10px">${t('ai_sizes')}</p><h2 style="margin-top:16px">${t('ai_quote')}</h2><p>${t('ai_quote_d')}</p><p class="hint" style="margin-top:8px">${t('ai_links')}</p></section>
-<section class="panel" style="--i:2"><h2>${t('ai_prompts')}</h2>${[1, 2, 3].map(n => `<div style="margin-top:12px"><div class="setrow" style="padding:0"><b>${t(`p${n}_t`)}</b><button type="button" class="btn sm primary" data-copy="${esc(t('p' + n, s, a))}">${t('copy')}</button></div><div class="code">${esc(t('p' + n, s, a))}</div></div>`).join('')}</section>
-<section class="panel" style="--i:3"><h2>${t('ai_import')}</h2><p>${t('ai_import_d')}</p><textarea id="imp" aria-label="${t('ai_paste')}" placeholder='${t('ai_paste')}  {"type":"ring","title":"…"}' spellcheck="false"></textarea><div class="acts"><button type="button" class="btn primary" data-act="import">${t('import_btn')}</button><button type="button" class="btn" data-act="file">${t('file_btn')}</button><input type="file" id="impfile" accept=".json,application/json,text/plain" hidden></div></section>
-<section class="panel" style="--i:4"><h2>${t('ai_export')}</h2><p>${t('ai_export_d')}</p><div class="acts"><button type="button" class="btn primary" data-act="exp-copy">${t('exp_copy')}</button><button type="button" class="btn" data-act="exp-file">${t('exp_file')}</button><button type="button" class="btn" data-act="exp-url">${t('exp_url')}</button></div></section>
+    view.innerHTML = `<div class="stack">
+<section class="panel easy" style="--i:0"><h2>${t('ai_easy_t')}</h2><p>${t('ai_easy_d')}</p><ol class="steps">
+<li><span class="n num">1</span><div><p>${t('ob_s1')}</p><div class="acts"><button type="button" class="btn primary" id="cp-spec" data-copy="${esc(s)}">${t('ob_s1_b')}</button></div></div></li>
+<li><span class="n num">2</span><div><p>${t('ob_s2')}</p>${t('ob_s2_e').map(x => `<p class="say">“${x}”</p>`).join('')}<div class="acts"><button type="button" class="btn primary" id="cp-say" data-copy="${esc(sayText())}">${t('ob_say')}</button></div></div></li>
+<li><span class="n num">3</span><div><p>${t('ob_s3')}</p><p class="hint">${t('ob_s3_n')}</p></div></li></ol>
+<div class="acts"><button type="button" class="btn" data-act="guide">${t('s_help')}</button><button type="button" class="btn" data-act="gtry">${t('ob_try')}</button></div></section>
+<details class="dev"><summary class="panel">${t('ai_dev')}</summary><div class="stack wide" style="margin-top:var(--gap)">
+<section class="panel full"><h2>${t('ai_title')}</h2><p>${t('ai_desc')}</p><div class="code">${esc(s)}</div><div class="acts"><button type="button" class="btn" data-copy="${esc(a)}">${t('ai_copy_app')}</button><a class="btn" style="display:inline-grid;place-items:center;text-decoration:none" href="ai-agent.txt" target="_blank" rel="noopener">${t('ai_open_spec')}</a></div></section>
+<section class="panel"><h2>${t('ai_spec')}</h2><p>${t('ai_spec_d')}</p><table class="spec"><tbody>${TYPES.map(k => `<tr><td>${k}</td><td>${t('td_' + k)}</td></tr>`).join('')}</tbody></table><p class="hint" style="margin-top:10px">${t('ai_sizes')}</p><h2 style="margin-top:16px">${t('ai_quote')}</h2><p>${t('ai_quote_d')}</p><p class="hint" style="margin-top:8px">${t('ai_links')}</p><h2 style="margin-top:16px">${t('ai_agent')}</h2><p>${t('ai_agent_d')}</p></section>
+<section class="panel"><h2>${t('ai_prompts')}</h2>${[1, 2, 3].map(n => `<div style="margin-top:12px"><div class="setrow" style="padding:0"><b>${t(`p${n}_t`)}</b><button type="button" class="btn sm primary" data-copy="${esc(t('p' + n, s, a))}">${t('copy')}</button></div><div class="code">${esc(t('p' + n, s, a))}</div></div>`).join('')}</section>
+<section class="panel"><h2>${t('ai_import')}</h2><p>${t('ai_import_d')}</p><textarea id="imp" aria-label="${t('ai_paste')}" placeholder='${t('ai_paste')}  {"type":"ring","title":"…"}' spellcheck="false"></textarea><div class="acts"><button type="button" class="btn primary" data-act="import">${t('import_btn')}</button><button type="button" class="btn" data-act="file">${t('file_btn')}</button><input type="file" id="impfile" accept=".json,application/json,text/plain" hidden></div></section>
+<section class="panel"><h2>${t('ai_export')}</h2><p>${t('ai_export_d')}</p><div class="acts"><button type="button" class="btn primary" data-act="exp-copy">${t('exp_copy')}</button><button type="button" class="btn" data-act="exp-file">${t('exp_file')}</button><button type="button" class="btn" data-act="exp-url">${t('exp_url')}</button></div></section>
+</div></details>
 </div>`;
   },
   settings() {
@@ -472,6 +556,7 @@ const VIEWS = {
     view.innerHTML = `<div class="stack"><section class="panel" style="--i:0">
 <div class="setrow"><b>${t('s_theme')}</b>${seg('theme', [['auto', t('s_auto')], ['light', t('s_light')], ['dark', t('s_dark')]], S.theme)}</div>
 <div class="setrow"><b>${t('s_lang')}</b>${seg('lang', [['ko', '한국어'], ['en', 'English'], ['ja', '日本語']], S.lang)}</div>
+<div class="setrow"><b>${t('s_help')}</b><button type="button" class="btn" data-act="guide">${t('s_help_btn')}</button></div>
 </section><section class="panel" style="--i:1">
 <div class="setrow"><div><b>${t('s_reset')}</b><p class="hint">${t('s_reset_d')}</p></div><button type="button" class="btn danger" data-act="reset">${t('s_reset_btn')}</button></div>
 </section><section class="panel" style="--i:2">
@@ -499,7 +584,8 @@ function relabel() { // keep untouched presets in the chosen language
     if (c.url === 'https://app.tossplace.com/') { c.url = store.url; if (['토스플레이스 열기', 'Open Toss Place', 'トスプレイスを開く'].includes(c.urlLabel)) c.urlLabel = store.urlLabel; }
     const p = c.preset && !c.edited && ps.find(x => x.preset === c.preset); if (!p) continue;
     c.title = p.title; c.unit = p.unit;
-    c.metrics.forEach((m, i) => { const pm = p.metrics[i]; if (pm) { m.label = pm.label; if (pm.unit) m.unit = pm.unit; } });
+    c.metrics.forEach((m, i) => { const pm = p.metrics[i]; if (pm) { m.label = pm.label; if (pm.unit) m.unit = pm.unit; if (pm.note) m.note = pm.note; } });
+    if (p.agent && c.agent) c.agent = sanitize(p).agent;
     // v1.0 presets gain their v1.1 link and quote symbols (only fills what is missing)
     const pu = safeUrl(p.url);
     if (pu && !c.url) c.url = pu;
@@ -521,13 +607,13 @@ function renderDetail() {
   else if (w.type === 'streak') list = w.metrics.map((m, i) => `<button type="button" class="r" data-act="tick" data-i="${i}" aria-pressed="${!!m.done?.[6]}" aria-label="${esc(m.label)}: ${t('check_today')}"><span class="l">${esc(m.label)}</span>${dots(m)}<span class="v"><span class="num">${fmt(m.value ?? 0)}</span><span class="u">${esc(w.unit || t('days'))}</span></span></button>`);
   else list = w.metrics.map(m => {
     const h = hold(m);
-    return `<div class="r"><span class="l">${esc(m.label)}${m.symbol && m.symbol !== m.label ? ` <small>${esc(m.symbol)}</small>` : ''} ${chip(m)}</span>${spark(m.series, trend(m))}<span class="v">${nv(m, w)}${qstate(m) === 'soon' ? '' : delta(m.delta)}</span></div>` +
+    return `<div class="r"><span class="l">${esc(m.label)}${m.symbol && m.symbol !== m.label ? ` <small>${esc(m.symbol)}</small>` : ''} ${chip(m)}${m.note ? `<small class="note">${esc(m.note)}</small>` : ''}</span>${spark(m.series, trend(m))}<span class="v">${nv(m, w)}${qstate(m) === 'soon' ? '' : delta(m.delta)}</span></div>` +
       (h ? `<div class="hsub">${t('pf_shares', fmt(m.shares))}${m.avgPrice > 0 ? ` · ${t('pf_avg')} <span class="num">${fmt(m.avgPrice)}</span>` : ''} · ${t('pf_value')} <b class="num">${fmt(h.value)}</b>${h.pl != null ? ` · ${t('pf_pl')} ${plHtml(h.pl, h.ret, w)}` : ''}</div>` : '');
   });
   const links = [w.url && { label: w.urlLabel || t('go_link'), url: w.url }, ...(w.links || [])].filter(l => l && safeUrl(l.url));
   d.innerHTML = `<div class="dwrap s-large" data-id="${esc(w.id)}" style="--accent:${color(w.accent)}">
 <header class="dh"><span class="ic" aria-hidden="true">${esc(w.icon)}</span><div class="main"><h2 id="dt">${esc(w.title)}</h2><p class="hint" id="dtime">${w.refresh ? badge(w).replace(/<[^>]+>/g, '') : t('asof', hm(w.updatedAt))}</p></div>${w.refresh ? '' : badge(w)}<button type="button" class="x" data-act="dclose" aria-label="${t('close')}">✕</button></header>
-<div class="dbody">${hero}<div class="dlist">${list.join('')}</div></div>
+<div class="dbody">${w.agent ? `<div class="agbox">${agentHead(w)}${agentSub(w) ? `<p>${agentSub(w)}</p>` : ''}${w.preset === 'musinsa' && !w.edited ? `<p class="hint">${t('sample_note')}</p>` : ''}</div>` : ''}${hero}<div class="dlist">${list.join('')}</div>${w.agent?.history ? `<div><h3 class="dsec">${t('ag_hist')}</h3><div class="dlist hist">${[...w.agent.history].reverse().map(h => `<div class="r"><span class="l num">${hm(h.at)}</span><span class="v">${esc(h.note)}</span></div>`).join('')}</div></div>` : ''}</div>
 <div class="acts">${w.refresh ? `<button type="button" class="btn" data-act="qrefresh">↻ ${t('q_refresh')}</button>` : ''}${links.map(l => `<a class="btn primary" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer">${esc(l.label || new URL(l.url).hostname)} ↗</a>`).join('')}<button type="button" class="btn" data-act="dedit">✎ ${t('edit')}</button></div></div>`;
 }
 function openDetail(id) {
@@ -541,9 +627,42 @@ $('#detail').addEventListener('close', () => {
   if (!detailKeepFocus && tab === 'cockpit') grid()?.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus();
 });
 
+/* ---------- first-visit guide ---------- */
+function sayText() { return t('say', specUrl(), appUrl()); }
+function openGuide() {
+  const d = $('#guide'), ps = presets(S.lang), day = n => ymd(new Date(Date.now() + n * 864e5));
+  const pv = w => { w = sanitize(w); return `<div class="card pv s-${w.size}" style="--accent:${color(w.accent)}" aria-hidden="true"><header class="card-h"><span class="ic">${esc(w.icon)}</span><h3>${esc(w.title)}</h3>${badge(w)}</header><div class="card-b">${cardBody(w)}</div></div>`; };
+  const ex = [
+    [t('ob_ex1'), t('ob_ex1_d'), ps.find(p => p.preset === 'musinsa')],
+    [t('ob_ex2'), t('ob_ex2_d'), { type: 'countdown', size: 'medium', title: t('ob_ex2_w'), icon: '📅', accent: 'purple', unit: ps[0].unit, metrics: [{ label: 'Netflix', value: 17000, date: day(5) }, { label: 'Claude', value: 29000, date: day(12) }, { label: 'YouTube Premium', value: 14900, date: day(20) }] }],
+    [t('ob_ex3'), t('ob_ex3_d'), { ...(S.cockpits.find(c => c.preset === 'market') || ps.find(p => p.preset === 'market')), size: 'medium' }],
+  ];
+  const exHtml = ([h, p, w]) => `<div class="obex"><b>${h}</b>${pv(w)}<p class="hint">${p}</p></div>`;
+  d.innerHTML = `<div class="ob"><button type="button" class="x" data-act="gclose" aria-label="${t('close')}">✕</button>
+<p class="eyebrow">${t('ob_eyebrow')}</p><h2 id="obt">${t('ob_h')}</h2><p class="lead">${t('ob_lead')}</p>
+${exHtml(ex[0])}
+<h3>${t('ob_why_t')}</h3><ul class="why">${t('ob_why').map(x => `<li>${x}</li>`).join('')}</ul>
+<h3>${t('ob_ex_t')}</h3>${exHtml(ex[1])}${exHtml(ex[2])}
+<h3>${t('ob_how_t')}</h3><ol class="steps">
+<li><span class="n num">1</span><div><p>${t('ob_s1')}</p><button type="button" class="btn sm" data-copy="${esc(specUrl())}">${t('ob_s1_b')}</button></div></li>
+<li><span class="n num">2</span><div><p>${t('ob_s2')}</p>${t('ob_s2_e').map(x => `<p class="say">“${x}”</p>`).join('')}</div></li>
+<li><span class="n num">3</span><div><p>${t('ob_s3')}</p><p class="hint">${t('ob_s3_n')}</p></div></li></ol>
+<footer><button type="button" class="btn primary" data-copy="${esc(sayText())}">${t('ob_say')}</button><button type="button" class="btn primary alt" data-act="gtry">${t('ob_try')}</button><button type="button" class="btn" data-act="gclose">${t('ob_close')}</button></footer></div>`;
+  if (!d.open) { d.showModal(); document.documentElement.classList.add('lock'); }
+  d.scrollTop = 0;
+}
+$('#guide').addEventListener('close', () => { // closing by any route (button, Esc) counts as seen
+  document.documentElement.classList.remove('lock'); try { localStorage.setItem(GKEY, '1'); } catch { /* shows again next time */ }
+});
+
 /* ---------- feedback ---------- */
 let toastT;
-function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2200); }
+function toast(msg) {
+  const el = $('#toast'); el.textContent = msg;
+  if (el.showPopover) { try { el.hidePopover(); } catch { /* not shown */ } el.showPopover(); } // re-enter the top layer so it sits above open sheets
+  requestAnimationFrame(() => el.classList.add('on'));
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2400);
+}
 async function copy(text) {
   try { await navigator.clipboard.writeText(text); toast(t('copied')); }
   catch {
@@ -570,7 +689,7 @@ function importList(list) {
     const i = S.cockpits.findIndex(c => c.id === raw.id);
     const w = sanitize(i >= 0 ? { ...S.cockpits[i], updatedAt: null, ...raw } : raw); // partial update when id matches
     if (!w) { skip++; continue; }
-    if (i >= 0) { S.cockpits[i] = w; upd++; } else { S.cockpits.push(w); add++; }
+    if (i >= 0) { w.edited = true; S.cockpits[i] = w; upd++; } else { S.cockpits.push(w); add++; }
   }
   if (add + upd) { save(); refreshQuotes(true); }
   toast(add + upd ? t('imp_ok', add, upd) + (skip ? t('imp_skip', skip) : '') : t('imp_bad'));
@@ -719,6 +838,14 @@ document.addEventListener('click', async e => {
   if (d.tab) return go(d.tab, true);
   if (d.go) return go(d.go, true);
   if (b.id === 'btn-add') return go('gallery', true);
+  if (b.id === 'btn-help' || d.act === 'guide') return openGuide();
+  if (d.act === 'gclose') return $('#guide').close();
+  if (d.act === 'gtry') { // add the sample agent cockpit (once) and show it
+    if (!S.cockpits.some(c => c.preset === 'musinsa')) { S.cockpits.push(sanitize(presets(S.lang).find(p => p.preset === 'musinsa'))); save(); }
+    if ($('#guide').open) $('#guide').close();
+    go('cockpit'); toast(t('ob_tried'));
+    return grid().querySelector('.card:last-child')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
   if (b.id === 'btn-edit') { editing = !editing; return renderChrome(); }
   if (d.copy != null) return copy(d.copy);
   if (d.preset) {
@@ -778,5 +905,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 view.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.card') && !editing) { e.preventDefault(); openDetail(e.target.dataset.id); } });
 
 /* ---------- boot ---------- */
-rollStreaks(); relabel(); save(); applyTheme(); go(location.hash.slice(1)); injectFromUrl(); refreshQuotes(true);
+rollStreaks(); relabel(); save(); applyTheme(); go(location.hash.slice(1));
+let seenGuide = true; try { seenGuide = !!localStorage.getItem(GKEY); } catch { /* storage blocked: do not nag */ }
+if (!seenGuide && !new URL(location.href).searchParams.has('cockpit')) openGuide(); // a ?cockpit= link gets its own prompt first
+injectFromUrl(); refreshQuotes(true);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {});

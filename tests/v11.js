@@ -13,6 +13,7 @@ const SHOTS = process.env.SHOTS;
     const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'], ...opts });
     const state = await mock(ctx);
     if (init) await ctx.addInitScript(init);
+    await ctx.addInitScript(() => localStorage.setItem('mycockpit.guide', '1')); // the first-visit guide has its own test (tests/v12.js)
     const page = await ctx.newPage();
     page.on('console', m => m.type() === 'error' && !expectFail && errors.push(m.text()));
     page.on('pageerror', e => errors.push(String(e)));
@@ -132,13 +133,13 @@ const SHOTS = process.env.SHOTS;
   assert((await txt(page, card(mine.id))).includes('지원 예정'), 'unknown symbol says coming soon, no invented value'); assert.equal(mine.metrics[0].value, null);
 
   // ---- export → reset → import round trip keeps every v1.1 field ----
-  await page.click('[data-tab=ai]'); assert((await txt(page, '#view')).includes('자동 시세'));
+  await page.click('[data-tab=ai]'); await page.click('.dev > summary'); assert((await txt(page, '#view')).includes('자동 시세'));
   await page.click('[data-act=exp-copy]'); const exported = await page.evaluate(() => navigator.clipboard.readText());
   const before = (await store(page)).cockpits;
   await page.click('[data-tab=settings]'); await page.click('[data-act=reset]'); await page.click('#ask button[value=yes]'); await page.waitForTimeout(300);
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('mycockpit.v1')); s.cockpits = []; localStorage.setItem('mycockpit.v1', JSON.stringify(s)); });
   await page.reload(); await page.waitForSelector('.tab');
-  await page.click('[data-tab=ai]'); await page.fill('#imp', exported); await page.click('[data-act=import]'); await page.waitForTimeout(400);
+  await page.click('[data-tab=ai]'); await page.click('.dev > summary'); await page.fill('#imp', exported); await page.click('[data-act=import]'); await page.waitForTimeout(400);
   const strip = cs => cs.map(c => ({ ...c, updatedAt: 0, metrics: c.metrics.map(x => ({ ...x, value: 0, delta: 0, prevClose: 0, series: 0 })) }));
   assert.deepEqual(strip((await store(page)).cockpits), strip(before), 'round trip');
   await page.evaluate(() => scrollTo(0, 0)); await noOverflow(page); assert.deepEqual(await clipped(page), [], 'clipped (390)');

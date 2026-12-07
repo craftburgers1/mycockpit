@@ -11,6 +11,7 @@ const SHOTS = process.env.SHOTS;
   const open = async (opts, url = BASE) => {
     const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'], ...opts });
     await mock(ctx); // font CDN and quote APIs are mocked: see tests/mock.js
+    await ctx.addInitScript(() => localStorage.setItem('mycockpit.guide', '1')); // the first-visit guide has its own test (tests/v12.js)
     const page = await ctx.newPage();
     page.on('console', m => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', e => errors.push(String(e)));
@@ -86,7 +87,7 @@ const SHOTS = process.env.SHOTS;
   assert((await page.textContent('#grid')).includes('커피 예산'), 'custom cockpit'); assert((await page.textContent('#grid')).includes('42%'));
 
   // AI tab: export copy -> reset -> import paste
-  await page.click('[data-tab=ai]'); await page.waitForTimeout(700); await shot(page, 'm-light-ai'); await noOverflow(page);
+  await page.click('[data-tab=ai]'); await page.click('.dev > summary'); await page.waitForTimeout(700); await shot(page, 'm-light-ai'); await noOverflow(page);
   await page.click('[data-act=exp-copy]');
   const exported = await page.evaluate(() => navigator.clipboard.readText());
   const n = JSON.parse(exported).cockpits.length; assert.equal(n, 6, 'export count');
@@ -94,11 +95,11 @@ const SHOTS = process.env.SHOTS;
   assert(/^mycockpit-.*\.json$/.test(dl.suggestedFilename()), 'export file');
   await page.click('[data-act=exp-url]');
   const shareUrl = await page.evaluate(() => navigator.clipboard.readText());
-  await page.click('[data-copy]'); assert((await page.evaluate(() => navigator.clipboard.readText())).endsWith('ai-agent.txt'), 'copy spec url');
+  await page.click('#cp-spec'); assert((await page.evaluate(() => navigator.clipboard.readText())).endsWith('ai-agent.txt'), 'copy spec url');
   await page.fill('#imp', '{"id":"preset-store","metrics":[{"label":"오늘 매출","value":999}]}');
   await page.click('[data-act=import]');
   assert((await page.textContent('.card[data-id="preset-store"]')).includes('999'), 'partial update by id');
-  await page.click('[data-tab=ai]');
+  await page.click('[data-tab=ai]'); await page.click('.dev > summary');
   await page.fill('#imp', 'not json'); await page.click('[data-act=import]');
   assert.equal(await page.textContent('#toast'), '올바른 콕핏 JSON이 아니에요', 'bad import rejected');
   await page.setInputFiles('#impfile', { name: 'w.json', mimeType: 'application/json', buffer: Buffer.from('[{"type":"stat","title":"파일 위젯","size":"small","metrics":[{"label":"방문","value":321,"delta":-2}],"accent":"javascript:x","icon":"<img>"}]') });
@@ -134,7 +135,7 @@ const SHOTS = process.env.SHOTS;
 
   // ---- keyboard ----
   ({ ctx, page } = await open({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' }));
-  await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); // first focusable = Edit
+  await page.keyboard.press('Tab'); await page.keyboard.press('Tab'); await page.keyboard.press('Enter'); // focus order: help, then Edit
   assert(await page.evaluate(() => document.body.classList.contains('editing')), 'keyboard toggles edit');
   await page.click('#btn-edit');
   assert.equal(await page.$$eval('button', bs => bs.filter(b => !b.textContent.trim() && !b.getAttribute('aria-label')).length), 0, 'buttons labelled');

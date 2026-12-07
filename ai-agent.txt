@@ -1,4 +1,4 @@
-# MyCockpit (마이콕핏) — AI Agent Protocol v1.1
+# MyCockpit (마이콕핏) — AI Agent Protocol v1.2
 
 이 문서는 사람과 AI 에이전트(피클, 클로드, 챗GPT 등)가 함께 읽는 규격입니다.
 이 문서를 읽은 에이전트는 마이콕핏에 넣을 "콕핏 위젯" JSON을 새로 만들거나,
@@ -9,10 +9,16 @@
 앱 안의 "AI 연결" 탭이 이 문서와 같은 내용을 요약해 보여 줍니다.
 
 v1.1 추가: 자동 시세(symbol, refresh), 보유 종목(shares, avgPrice), 바로가기(url, urlLabel, links).
-v1 JSON은 그대로 유효합니다. 새 필드는 모두 선택입니다.
+v1.2 추가: AI 에이전트가 하고 있는 일의 현황(agent, 지표의 note). 5장 참고.
+v1, v1.1 JSON은 그대로 유효합니다. 새 필드는 모두 선택입니다.
 
 
 ## 1. 앱 목적
+
+마이콕핏은 "AI가 대신 일하는 시대에, 내 AI가 무슨 일을 하는지와 내가 쓰는 앱·구독·자산이
+어떻게 돌아가는지를 한 화면에 모으는 나만의 도화지"입니다. 사람마다 시키는 일이 다르므로
+무엇이든 꽂을 수 있게 만들었습니다. 에이전트의 역할은 사용자가 시킨 일을 콕핏 위젯으로 만들고,
+일이 진행될 때마다 같은 id 로 현황을 갱신해 주는 것입니다.
 
 마이콕핏은 개인용 모듈형 대시보드 PWA입니다. 자산·예산, 매장 매출, 주식·환율,
 구독·고정비, 루틴·건강 같은 숫자를 위젯(콕핏) 단위로 한 화면에 모아 봅니다.
@@ -32,7 +38,7 @@ v1 JSON은 그대로 유효합니다. 새 필드는 모두 선택입니다.
   "size": "medium",                   // small | medium | large
   "title": "이번 달 식비",              // 최대 60자
   "icon": "🍚",                        // 이모지 1개
-  "accent": "green",                  // 6장의 색 이름 또는 #RRGGBB
+  "accent": "green",                  // 7장의 색 이름 또는 #RRGGBB
   "metrics": [                        // 지표 배열, 최대 12개
     { "label": "사용", "value": 380000 }
   ],
@@ -46,7 +52,20 @@ v1 JSON은 그대로 유효합니다. 새 필드는 모두 선택입니다.
   "links": [                          // 추가 바로가기, 최대 4개
     { "label": "Yahoo Finance", "url": "https://finance.yahoo.com" }
   ],
-  "refresh": { "mode": "quote", "intervalSec": 300 }   // 자동 시세. intervalSec 60~86400, 기본 300
+  "refresh": { "mode": "quote", "intervalSec": 300 },  // 자동 시세. intervalSec 60~86400, 기본 300
+
+  // ---- v1.2 선택 필드: AI 에이전트가 주기적으로 하고 있는 일 (5장) ----
+  "agent": {
+    "status": "checking",             // checking | waiting | done | alert | paused (필수)
+    "intervalSec": 21600,             // 확인 주기(초). 60 ~ 31536000
+    "checkCount": 14,                 // 지금까지 확인한 횟수
+    "lastCheckAt": "2026-12-07T03:00:00.000Z",   // 마지막 확인 시각, ISO 8601
+    "nextCheckAt": "2026-12-07T09:00:00.000Z",   // 다음 확인 예정 시각
+    "subtitle": "변동 없음",            // 지금 상태 한 줄, 최대 60자
+    "history": [                      // 최근 확인 이력, 오래된 것 → 최신, 최대 10개
+      { "at": "2026-12-07T03:00:00.000Z", "note": "변동 없음" }
+    ]
+  }
 }
 
 metrics[] 항목의 필드:
@@ -63,6 +82,7 @@ metrics[] 항목의 필드:
   shares   보유 수량, 0 이상 숫자 (v1.1)
   avgPrice 평균 매입 단가, 0 이상 숫자 (v1.1)
   prevClose 전일 종가. 앱이 채우는 캐시이므로 에이전트는 넣지 않아도 됨 (v1.1)
+  note     이 지표에 붙는 한 줄 설명, 최대 60자. 예: "변동 없음", "▼ 3,000원 내렸어요" (v1.2)
 
 여러 개를 한 번에 줄 때는 배열 [ {...}, {...} ] 또는
 { "app": "mycockpit", "version": 1, "cockpits": [ {...}, {...} ] } 형태를 씁니다.
@@ -110,7 +130,30 @@ value(현재가), delta(전일 대비 %), prevClose, series(최근 종가 최대
 http:// 또는 https:// 주소만 저장됩니다. javascript:, data:, intent://, 앱 스킴은 버려집니다.
 
 
-## 5. 크기 규칙
+## 5. AI 에이전트의 살아 있는 작업 (v1.2)
+
+사용자가 "무신사 이 옷 가격을 6시간마다 확인해서 마이콕핏에 올려줘"처럼 주기적인 일을 시키면,
+위젯에 agent 를 넣어 그 일이 지금 어떻게 돌아가고 있는지를 보여 줍니다.
+카드에는 깜빡이는 점과 함께 "6시간마다 체크 중 · 14회차", 상태 한 줄(subtitle, 없으면 첫 지표의 note),
+"다음 확인 18:00"이 뜨고, 누르면 상세에 최근 확인 이력과 바로가기 버튼(url)이 나옵니다.
+
+status 의 뜻:
+  checking  주기적으로 확인하는 중 (초록 점이 깜빡임)
+  waiting   조건이나 다음 차례를 기다리는 중
+  alert     사용자가 봐야 할 일이 생김. 예: 가격이 내려감 (주황 점 + "알림" 배지)
+  done      끝난 일
+  paused    잠시 멈춤
+
+갱신 방법(중요): 앱에는 서버가 없어서 에이전트가 직접 밀어 넣을 수 없습니다.
+확인할 때마다 같은 id 로 새 JSON 을 만들어 ?cockpit= 링크(또는 붙여넣기)로 사용자에게 주면,
+사용자가 눌렀을 때 그 위젯의 현황이 갱신됩니다. 매번 checkCount 를 1 올리고,
+lastCheckAt·nextCheckAt·subtitle 을 바꾸고, history 끝에 이번 확인을 한 줄 추가합니다.
+바뀐 필드만 담아도 됩니다(예: {"id":"...","agent":{...},"metrics":[...]}). 준 필드만 덮어씁니다.
+url 에는 사용자가 바로 들어갈 상품·서비스 페이지(http/https)를 넣습니다.
+실제로 확인하지 않은 값이나 횟수를 지어내지 않습니다.
+
+
+## 6. 크기 규칙
 
   small   1×1   지표 1개만 보임. 핵심 숫자 하나.
   medium  2×1   지표 2~3개. 기본값.
@@ -120,7 +163,7 @@ http:// 또는 https:// 주소만 저장됩니다. javascript:, data:, intent://
 지표가 많으면 large, 숫자 하나면 small 을 고르세요.
 
 
-## 6. 색·아이콘 규칙
+## 7. 색·아이콘 규칙
 
 accent: blue, green, indigo, orange, pink, purple, red, teal, yellow, mint
         또는 "#RRGGBB" 6자리 hex. 그 밖의 값은 blue 로 바뀝니다.
@@ -128,7 +171,7 @@ icon:   이모지 1개. 글자나 이미지 URL 은 쓰지 않습니다.
 권장:   돈·자산 green, 매출 orange, 시세 blue, 일정·결제 purple, 건강·루틴 pink.
 
 
-## 7. 가져오기(import) 방법
+## 8. 가져오기(import) 방법
 
   1) 붙여넣기  앱 > AI 연결 > "JSON 가져오기" 칸에 붙여넣고 [가져오기].
   2) 파일      같은 화면에서 [파일 선택]으로 .json 파일을 고름.
@@ -141,7 +184,15 @@ icon:   이모지 1개. 글자나 이미지 URL 은 쓰지 않습니다.
 내보내기:  앱 > AI 연결 > "JSON 내보내기"에서 현재 전체를 복사·저장·링크로 받을 수 있습니다.
 
 
-## 8. 그대로 붙여 쓰는 예시 프롬프트
+## 9. 그대로 붙여 쓰는 예시 프롬프트
+
+[프롬프트 0 — 처음 한 번, 내 AI에게 마이콕핏 담당을 맡기기 (앱의 "내 AI에게 시킬 말 한 번에 복사"와 같음)]
+너는 지금부터 내 마이콕핏(MyCockpit) 담당이야.
+1) 먼저 이 규격 문서를 읽어: https://craftburgers1.github.io/mycockpit/ai-agent.txt
+2) 내가 시키는 일을 규격에 맞는 콕핏으로 만들고, 누르면 바로 추가되는 링크(https://craftburgers1.github.io/mycockpit/?cockpit=...)로 줘.
+3) 주기적으로 확인하는 일이면 확인할 때마다 같은 id로 새 링크를 줘. 몇 번째 확인인지, 달라진 점, 다음 확인 시각이 보이게.
+4) 모르는 숫자는 지어내지 말고, 내 개인정보는 넣지 마.
+첫 번째로 시킬 일: 무신사 이 옷 가격을 6시간마다 확인해서 마이콕핏에 올려줘 [상품 주소 붙여넣기]
 
 [프롬프트 1 — 새 콕핏 만들기]
 아래 규격 문서를 읽고 마이콕핏(MyCockpit) 위젯 JSON을 만들어 줘.
@@ -162,7 +213,7 @@ symbol이 있는 지표의 value는 앱이 자동으로 채우니 건드리지 �
 https://craftburgers1.github.io/mycockpit/?cockpit=<base64> 형태의 링크도 같이 줘.
 
 
-## 9. 예시 JSON
+## 10. 예시 JSON
 
 {"version":1,"id":"food-budget","type":"ring","size":"medium","title":"이번 달 식비","icon":"🍚","accent":"green","metrics":[{"label":"사용","value":380000}],"goal":600000,"unit":"원","updatedAt":"2026-01-15T09:00:00.000Z"}
 
@@ -182,7 +233,14 @@ https://craftburgers1.github.io/mycockpit/?cockpit=<base64> 형태의 링크도 
 {"version":1,"id":"my-portfolio","type":"sparkline","size":"large","title":"주식 포트폴리오","icon":"💼","accent":"indigo","metrics":[{"label":"삼성전자","symbol":"005930.KS","value":null,"shares":30,"avgPrice":172000},{"label":"SK하이닉스","symbol":"000660.KS","value":null,"shares":3,"avgPrice":1150000},{"label":"NAVER","symbol":"035420.KS","value":null,"shares":8,"avgPrice":171000}],"goal":null,"unit":"원","refresh":{"mode":"quote","intervalSec":300},"url":"https://m.stock.naver.com","urlLabel":"네이버 증권 열기","updatedAt":"2026-12-07T00:00:00.000Z"}
 
 
-## 10. 안전 규칙
+[v1.2 예시 — AI 에이전트의 가격 추적: 6시간마다 확인, 14번째, 변동 없음]
+{"version":1,"id":"musinsa-knit-watch","type":"stat","size":"medium","title":"무신사 니트 가격 추적","icon":"🛍️","accent":"teal","metrics":[{"label":"무신사 니트","value":39900,"note":"변동 없음","series":[42900,42900,42900,39900,39900]},{"label":"처음 가격","value":42900},{"label":"목표 가격","value":35000,"note":"이 가격이 되면 알림"}],"goal":null,"unit":"원","url":"https://www.musinsa.com/search/goods?keyword=%EB%8B%88%ED%8A%B8","urlLabel":"상품 페이지 열기","agent":{"status":"checking","intervalSec":21600,"checkCount":14,"lastCheckAt":"2026-12-07T03:00:00.000Z","nextCheckAt":"2026-12-07T09:00:00.000Z","subtitle":"변동 없음","history":[{"at":"2026-12-06T15:00:00.000Z","note":"▼ 3,000원 내렸어요"},{"at":"2026-12-06T21:00:00.000Z","note":"변동 없음"},{"at":"2026-12-07T03:00:00.000Z","note":"변동 없음"}]},"updatedAt":"2026-12-07T03:00:00.000Z"}
+
+[v1.2 예시 — 같은 위젯의 15번째 확인 결과만 갱신 (가격이 내려 알림)]
+{"id":"musinsa-knit-watch","metrics":[{"label":"무신사 니트","value":37900,"note":"▼ 2,000원 내렸어요"},{"label":"처음 가격","value":42900},{"label":"목표 가격","value":35000}],"agent":{"status":"alert","intervalSec":21600,"checkCount":15,"lastCheckAt":"2026-12-07T09:00:00.000Z","nextCheckAt":"2026-12-07T15:00:00.000Z","subtitle":"▼ 2,000원 내렸어요","history":[{"at":"2026-12-07T03:00:00.000Z","note":"변동 없음"},{"at":"2026-12-07T09:00:00.000Z","note":"▼ 2,000원 내렸어요"}]}}
+
+
+## 11. 안전 규칙
 
 - 로컬 저장: 데이터는 사용자 브라우저에만 있습니다. 에이전트는 서버로 보내거나 다른 곳에 저장하지 않습니다.
 - 개인정보 최소: 이름, 주민번호, 계좌·카드 번호, 주소, 연락처, 비밀번호는 넣지 않습니다.

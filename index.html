@@ -16,14 +16,14 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="styles.css?v=1.1.1">
+<link rel="stylesheet" href="styles.css?v=1.2.0">
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
 <header class="top">
   <div class="brand">
     <h1><span class="wm">마이콕핏</span><span class="dot"> · </span><span class="wm2">MyCockpit</span></h1>
-    <p id="summary"></p>
+    <div class="sumrow"><p id="summary"></p><button id="btn-help" class="help" type="button">?</button></div>
   </div>
   <div class="top-act">
     <button id="btn-edit" class="pill ghost" type="button"></button>
@@ -32,11 +32,12 @@
 </header>
 <main id="view" tabindex="-1"></main>
 <nav class="tabbar" id="tabbar"></nav>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite" popover="manual"></div>
 <dialog id="sheet" class="sheet"></dialog>
 <dialog id="ask" class="sheet ask"></dialog>
 <dialog id="detail" class="sheet" aria-labelledby="dt"></dialog>
+<dialog id="guide" class="sheet guide" aria-labelledby="obt"></dialog>
 <noscript>MyCockpit needs JavaScript.</noscript>
-<script src="app.js?v=1.1.1"></script>
+<script src="app.js?v=1.2.0"></script>
 </body>
 </html>
