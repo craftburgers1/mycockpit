@@ -16,9 +16,11 @@
 | `sw.js` | 서비스 워커 (오프라인 캐시, stale-while-revalidate) |
 | `manifest.webmanifest`, `icons/` | PWA 매니페스트와 아이콘 (192/512/apple-touch) |
 | `ai-agent.txt` | 어떤 AI든 읽고 위젯 JSON을 만들 수 있는 공용 규격 |
-| `tests/smoke.js` | Playwright 스모크 테스트 |
+| `symbols.json` | 시세 스냅샷 카탈로그 (심볼을 추가하면 지원 종목이 늘어남) |
+| `scripts/fetch-quotes.mjs`, `.github/workflows/quotes.yml` | 15분마다 시세를 받아 `quotes` 브랜치의 `quotes.json`으로 게시 |
+| `tests/smoke.js`, `tests/v11.js`, `tests/mock.js` | Playwright 테스트 (기본 기능, v1.1 시세·상세·바로가기, 네트워크 모의) |
 
-위젯 데이터 모델: `{version, id, type, size, title, icon, accent, metrics[], goal, unit, updatedAt}`.
+위젯 데이터 모델: `{version, id, type, size, title, icon, accent, metrics[], goal, unit, updatedAt}` + v1.1 선택 필드 `url, urlLabel, links[], refresh` 와 지표의 `symbol, shares, avgPrice`.
 타입은 `ring · gauge · sparkline · countdown · streak · list · stat`, 크기는 `small(1×1) · medium(2×1) · large(2×2)`.
 저장 계층은 `load()`/`save()` 두 함수뿐이라 나중에 Firebase 같은 클라우드 동기화로 바꾸기 쉽습니다.
 
@@ -26,11 +28,20 @@
 
 ```bash
 python3 -m http.server 8080          # http://localhost:8080
-node tests/smoke.js                  # Playwright 필요, 서버가 켜진 상태에서 실행
+node tests/smoke.js && node tests/v11.js   # Playwright 필요, 서버가 켜진 상태에서 실행
 ```
 
 ## 배포
 
 GitHub Pages가 `main` 브랜치 루트를 그대로 서비스합니다 (Settings → Pages → Deploy from a branch → `main` / root).
 `main`에 푸시하면 배포됩니다. 파일을 바꿔 배포할 때는 `sw.js`의 `CACHE` 버전과 `app.js`의 `VERSION`을 함께 올리세요.
-샘플 숫자(자산, 시세 등)는 예시이며 실시간 데이터가 아닙니다.
+
+## 자동 시세 (v1.1)
+
+- 환율: 브라우저가 [Frankfurter](https://frankfurter.dev)(ECB 일별 고시)를 직접 호출합니다. `USDKRW=X` 같은 `통화+통화=X` 심볼은 교차환율로 계산합니다.
+- 주식·지수·코인: Yahoo는 브라우저 CORS를 허용하지 않으므로 GitHub Actions(`quotes.yml`)가 서버에서 받아 `quotes` 브랜치의 `quotes.json`으로 게시하고, 앱은 `raw.githubusercontent.com`에서 읽습니다. Yahoo가 429를 주면 국내 종목은 Naver, 그 밖은 stooq로 대체하고, 그래도 실패한 심볼은 직전 값을 `stale`로 유지합니다.
+- 워크플로는 `main`에 커밋하지 않으므로 Pages를 다시 빌드하지 않습니다. `quotes` 브랜치는 매번 커밋 하나로 덮어씁니다.
+- 제약: GitHub의 cron은 몇 분에서 수십 분 늦을 수 있고, 저장소에 60일간 활동이 없으면 예약 실행이 꺼집니다(Actions 탭에서 다시 켜거나 아무 커밋이나 푸시하면 됩니다). raw 파일은 CDN에 약 5분 캐시됩니다. 시세는 실시간이 아닙니다.
+- 종목 추가: `symbols.json`에 `{ "symbol": "...", "name": "..." }`를 넣고 `main`에 푸시합니다.
+
+자산·매장 매출 등 시세가 아닌 샘플 숫자는 예시입니다.

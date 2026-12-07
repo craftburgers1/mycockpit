@@ -1,6 +1,7 @@
 // Smoke test: node tests/smoke.js [baseUrl]  (serve the repo first, e.g. python3 -m http.server 8080)
 const { chromium } = require('playwright');
 const assert = require('assert');
+const mock = require('./mock');
 const BASE = process.argv[2] || 'http://localhost:8080/';
 const SHOTS = process.env.SHOTS;
 
@@ -9,8 +10,7 @@ const SHOTS = process.env.SHOTS;
   const errors = [];
   const open = async (opts, url = BASE) => {
     const ctx = await browser.newContext({ permissions: ['clipboard-read', 'clipboard-write'], ...opts });
-    // font CDN may be unreachable in CI sandboxes; the app must work without it
-    await ctx.route('**cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'text/css', body: '' }));
+    await mock(ctx); // font CDN and quote APIs are mocked: see tests/mock.js
     const page = await ctx.newPage();
     page.on('console', m => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', e => errors.push(String(e)));

@@ -138,6 +138,31 @@ main{max-width:1100px;margin:0 auto;padding:8px var(--pad) calc(120px + env(safe
   background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-variant-numeric:tabular-nums}
 .r .d.soon{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
 .side{display:none}
+.pside{flex:1;min-width:0;align-self:stretch;display:flex;border-left:1px solid var(--hair);padding-left:12px}
+.pside .r{font-size:13px}
+.card{cursor:pointer}
+html.lock,html.lock body{overflow:hidden}
+/* detail sheet */
+.dwrap{padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:16px}
+.dh{display:flex;align-items:center;gap:10px}
+.dh .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:22px;flex:none;background:color-mix(in srgb,var(--accent) 18%,transparent)}
+.dh h2{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dh .x{width:32px;height:32px;border-radius:50%;background:var(--fill);flex:none;font-size:14px;color:var(--text2);transition:transform .35s var(--spring)}
+.dh .x:active{transform:scale(.88)}
+.dbody{display:grid;gap:12px;min-width:0}
+.dlist .r{min-height:46px;padding:8px 0;border-top:1px solid var(--hair)}
+.dlist .r small{color:var(--text3);font-weight:500;font-size:11px}
+.dlist .r .chip{margin-left:4px}
+.hsub{font-size:12px;color:var(--text2);padding:0 0 10px;line-height:1.6}
+.hsub b{color:var(--text)}
+.dwrap .acts{display:flex;flex-wrap:wrap;gap:8px}
+.dwrap .acts .btn{flex:1 1 auto;display:inline-grid;place-items:center;text-decoration:none;white-space:nowrap}
+.mrow .mx{display:none;grid-column:1/-1;grid-template-columns:1.2fr 1fr 1fr;gap:6px}
+.mxh{display:none}
+form[data-type=sparkline] .mx,form[data-type=stat] .mx,form[data-type=list] .mx{display:grid}
+form[data-type=sparkline] .mxh,form[data-type=stat] .mxh,form[data-type=list] .mxh{display:block}
+.lrow{display:grid;grid-template-columns:.8fr 1.4fr 36px;gap:6px;align-items:center}
+.lrow button{width:36px;height:36px;border-radius:11px;background:var(--fill);color:var(--down);font-size:16px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:16px;flex:1;min-height:0}
 .duo .big{font-size:22px}
 .dots{display:flex;gap:4px;flex:none}
@@ -174,7 +199,7 @@ button.r:active,.tick:active{transform:scale(.96)}
 .spec{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
 .spec td{padding:7px 0;border-top:1px solid var(--hair);vertical-align:top}
 .spec td:first-child{font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--tint);padding-right:12px;white-space:nowrap}
-textarea,input[type=text],input[type=number],input[type=date],select{width:100%;background:var(--fill);border:1px solid transparent;border-radius:12px;padding:10px 12px;min-height:42px;font-size:16px}
+textarea,input[type=text],input[type=number],input[type=date],input[type=url],select{width:100%;background:var(--fill);border:1px solid transparent;border-radius:12px;padding:10px 12px;min-height:42px;font-size:16px}
 textarea{min-height:120px;resize:vertical;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;margin-top:10px}
 textarea:focus,input:focus,select:focus{outline:0;border-color:var(--tint)}
 .gal{display:grid;gap:var(--gap);grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
